@@ -1,0 +1,2 @@
+Race.bound : EndStatement.ThreeSum.SolvedInTime (90919 / 50000)
+'Race.bound' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,327 @@
+/- Modified 2026-12 by Joseph Bebel for the Egret 3SUM transfer: new price and schedule.
+   Earlier headers and bounds in this file refer to upstream. -/
+/- OPT_12 two-sided 5-parameter tilt schedule for 3SUM (Z) < 1.81898960540. -/
+/- Modified 2026-12-20 by Jerry Jiaheng Chen (@CubeJerry) with Google Antigravity
+   for a 248 ppm row bias and tangent-ray repricing. See PROOF.md. -/
+/- Copyright (c) 2026 Tao He. Apache-2.0; see LICENSE and NOTICE. -/
+/- OPT_12 two-sided 5-parameter tilt schedule for 3SUM (Z) < 1.81898960540. -/
+/- Copyright (c) 2026 Tao He. Apache-2.0; see LICENSE and NOTICE. -/
+import Submission.Phase.Bills
+import Submission.Paint.Price
+import Submission.Shell.Make
+import Submission.Joint.Final
+
+noncomputable section
+open scoped Classical
+namespace Boost.Paint
+open Shell Joint Offset Filter Fintype
+
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+set_option synthInstance.maxSize 1024
+
+namespace Parameters
+
+private abbrev unitSize : ℕ := 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private abbrev position : ℕ := 36925668226493108089806655324571614579827128632122953842160903564743454606040348482416838791551362065113397031291352556737817080356161966478355913598489044732344577055610331458892783014007633391793604018644945739965647890528242617221722928919099661274611953848478830946337616572399372081292424946711765291941230000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private abbrev k : ℕ := 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private abbrev color : ℕ := position+k
+private abbrev other : ℕ := unitSize-position-1
+private abbrev trial : ℕ := 144952292181007755198200668496497448491851057260446458967992407697640358158115714837027696644787430784436822817221573692109556933912811145185401813764096670416232792595869332308376890026718693879206522897469993817965937973757482938003636504350327653939724355747722758995656566630520997633111274008102978165417158000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001
+private abbrev b : ℕ := 490771002994777736246360105764812423279948520465451539008699746246323048483717295821032486656580713
+private abbrev g : ℕ := 63074331773506891910193344675428385420172871367877046157839096435256545393959651517583161208448637934886602968708647443262182919643838033521644086401510955267655422944389668541107216985992366608206395981355054260034352109471757382778277071080900338725388046151521169053662383427600627918707575053288234708058770
+private abbrev u : ℕ := 36925668226493108089806655324571614579827128632122953842160903564743454606040348482416838791551362065113397031291352556737817080356161966478355913598489044732344577055610331458892783014007633391793604018644945739965647890528242617221722928919099661274611953848478830946337616572399372081292424946711765291941230
+private abbrev lock : ℕ := 40840996910642962263212554040463255967058330814696315319961958268812641598781388975254470841800728305595171842958354533746435390734843868310815346959534125037667994188666430109353880520227821761885356268286980664586790386806699503249785759905069858366012090004746958766166524063786187272766252811845158365947097
+private abbrev rest : ℕ := g-lock
+private abbrev tint : ℕ := 16432827631338413927232146635470872747373895123551309016819265883304774121499448484106651006987713931229795838476278104709702975801426016851138846709751697180462360888683093084260723285479320285311538222410730449145384350016910697831790527265291275673337036637251605186614401631576621852339169959587946104582847
+private abbrev c : ℕ := u-tint+1
+private abbrev charge : ℕ := 235236456265332385305046125781111550398879209648243675669133480710432041491695860285968025234877868845893412718280556910294894070426561094993252487670826457061384307595773088310423179340213280948105269157170615747042618104830878870278872889453818252162285300081932026074946201406896363648035293861114454853882462
+private abbrev rate : ℕ := 2*u-tint
+private abbrev block : ℕ := 100000033482437615372331305807661411519300246467735966453733348302933381678245750427808658727489944003436305911063290472930684695336629946150167121763979075081343677926945419555717650175690302188950273193431687583
+private abbrev tagG : ℕ := 1566626453880436912571987904254031066584945252265021406145896038090076519498657805543528551798637763002631
+private abbrev shiftG : ℕ := 11586561957233984459619547803383679986998941216671199441341336316636933221427251324156821181182478368709281
+private abbrev digits (a : ℕ) : ℕ := 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000*a
+private abbrev down (a : ℕ) : ℕ := 2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107360*a
+private abbrev up (a : ℕ) : ℕ := 2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107361*a
+private abbrev width := down (tagG+shiftG)
+private abbrev upperWidth := up (tagG+shiftG)
+private abbrev loss := 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private abbrev scale : ℕ := 1000000334824376153723313058076614115193002464677359664537333483029333816782457504278086587274899440034363059110632904729306846953366299461501671217639790750813436779269454195557176501756903021889502731934316875830000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+private abbrev time : ℕ := 181877960407500863288007323821069063071678185892569412810153311262383812764156063319444535436338792849550219848512926248847374014268973111663757727362585715148577369651479663767269673040726327271000126916114939557931585864285725555225359433269427315214336309596201589941994183202920369714403698954814743457358388
+
+private theorem below (a B : ℕ) : 2^(down a*B) ≤ 7^(digits a*B) := by
+  have h : 2^2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107360 ≤ (7:ℕ)^1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 := by
+    have hh := Phase.powerLower_ok 7 1 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107360 (by decide +kernel) (by decide)
+    simp only [Nat.cast_ofNat,Nat.cast_one,div_one] at hh
+    exact_mod_cast hh
+  unfold down digits
+  rw [mul_assoc,mul_assoc,pow_mul 2,pow_mul 7]
+  exact Nat.pow_le_pow_left h (a*B)
+
+private theorem above (a B : ℕ) : 7^(digits a*B) ≤ 2^(up a*B) := by
+  have h : 7^1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 ≤ (2:ℕ)^2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107361 := by
+    have hh := Phase.power_ok 7 1 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 2807354922057604107441969317231830808641026625966140783677291724070320848862192986497860999170210785107361 (by decide +kernel) (by decide)
+    simp only [Nat.cast_ofNat,Nat.cast_one,div_one] at hh
+    exact_mod_cast hh
+  unfold up digits
+  rw [mul_assoc,mul_assoc,pow_mul 7,pow_mul 2]
+  exact Nat.pow_le_pow_left h (a*B)
+
+private def fold (p m n : ℕ) (he : m=n*k) : Vec p m ≃+ Wrd (Vec p n) k := by
+  subst m
+  exact { toFun := Bridge.pack, invFun := Packing.unpack,
+          left_inv := fun x => Bridge.pack_inj (Packing.pack_unpack _),
+          right_inv := Packing.pack_unpack, map_add' := by intros; rfl }
+
+private def merge (p m n t : ℕ) (he : m+n=t) : Vec p m × Vec p n ≃+ Vec p t := by
+  subst t
+  let split : Vec p (m+n) ≃+ Vec p m × Vec p n :=
+    { toEquiv := (Fin.appendEquiv m n).symm, map_add' := by intros; rfl }
+  exact split.symm
+
+private theorem color_bound (p l b c : ℕ) (hb : c ≤ b) (hp : 2 ^ b ≤ p) :
+    (2*p)^(c*l) ≤ (p^l)^(c+1) := by
+  rw [pow_mul,mul_pow,pow_right_comm p l (c+1),pow_succ' p c]
+  exact Nat.pow_le_pow_left (Nat.mul_le_mul_right _ ((Nat.pow_le_pow_right (by decide) hb).trans hp)) _
+
+private theorem bit_bound (p l c : ℕ) (hb : c ≤ unitSize) (hp : 2^unitSize ≤ p) (h : 0 < p) :
+    2^(c*(l*(Nat.log 2 p + 1))) ≤ (p^l)^(c+1) := by
+  refine le_trans ?_ (color_bound p l unitSize c hb hp)
+  rw [← mul_assoc,mul_comm (c*l),pow_mul,pow_succ']
+  exact Nat.pow_le_pow_left (Nat.mul_le_mul_left _ (Nat.pow_log_le_self _ h.ne')) _
+
+private theorem box_bound (j m P : ℕ) (small : j+1 ≤ P) : (j+1)^m ≤ P^m :=
+  Nat.pow_le_pow_left small _
+
+private theorem color_bits (p l c b : ℕ) (hc : c ≤ b) (hb : 2^b ≤ p) :
+    2^(c*l) ≤ (p^l)^1 := by
+  rw [pow_one,pow_mul]; exact Nat.pow_le_pow_left ((Nat.pow_le_pow_right (by decide : 0 < 2) hc).trans hb) _
+
+private def layers (p i j : ℕ) : Wrd (Vec p (i+j)) k ≃+ Wrd (Vec p i × Vec p j) k :=
+  { toEquiv := Equiv.piCongrRight (fun _ => (merge p i j (i+j) rfl).symm.toEquiv)
+    map_add' := by intro x y; funext a; exact map_add (merge p i j (i+j) rfl).symm _ _ }
+
+private theorem big (c B : ℕ) (hB : 0 < B) : c ≤ c * B := Nat.le_mul_of_pos_right c hB
+
+private theorem capacity (p l m i w : ℕ) (hl : 0 < l)
+    (ha : lock+i+(1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+20)+6*block ≤ m*block)
+    (hb : w*block+(lock+i)+4 ≤ 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000*block) :
+    let B := l*(Nat.log 2 p+1)
+    let n := block*B
+    Phase.Space p (250156376414658612369391272432266309553605493604229443214727253361473302370553405096101542041449486*n) (lock*l) (i*l) 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 n (m*n) (408409832360862287359690837258037837268352705442691114389588686871433518247752604623942408451085966*n) (w*n) := by
+  let B := l*(Nat.log 2 p+1)
+  have hB : 0 < B := Nat.mul_pos hl (Nat.succ_pos _)
+  dsimp only
+  constructor
+  · rw [← add_mul lock,mul_assoc (lock+i)]
+    refine le_trans (Nat.add_le_add_right (Nat.add_le_add_left (big _ B hB) _) _) ?_
+    rw [← add_mul,← mul_assoc 6,← add_mul,← mul_assoc m]
+    exact Nat.mul_le_mul_right B ha
+  · rw [mul_assoc lock]
+    have ok : lock+(1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+20)+6*block ≤ 408409832360862287359690837258037837268352705442691114389588686871433518247752604623942408451085966*block := by decide
+    refine le_trans (Nat.add_le_add_right (Nat.add_le_add_left (big _ B hB) _) _) ?_
+    rw [← add_mul,← mul_assoc 6,← add_mul,← mul_assoc 408409832360862287359690837258037837268352705442691114389588686871433518247752604623942408451085966]
+    exact Nat.mul_le_mul_right B ok
+  · rw [← add_mul lock,mul_assoc (lock+i)]
+    refine le_trans (Nat.add_le_add_left (big 4 B hB) _) ?_
+    rw [← mul_assoc w,← add_mul,← add_mul,← mul_assoc 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+    exact Nat.mul_le_mul_right B hb
+  · exact Nat.le_mul_of_pos_left _ (by decide)
+
+
+private theorem at_size (placed : Curve.Aim) (p l : ℕ) [Fact p.Prime] (hp : 8 ≤ p) (hb : 2^unitSize ≤ p) (hl : 0 < l)
+    (high : 2^1024 ≤ p) (hlg : (2^(1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+20)*(800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+1)^2) ≤ l) :
+    JointOracle (Vec p (1*l) × Vec p (other*l)) (Vec p (position*l)) (Vec p (color*l))
+      ((p^l)^trial) := by
+  let B := l*(Nat.log 2 p+1)
+  let n := block*B
+  let v := digits (tagG+shiftG)*B
+  let tagCount := digits (tagG*k)*B
+  let shiftCount := digits (shiftG*k)*B
+  let P := p^l
+  let N := P^scale
+  let T := P^time
+  let r := N^161385065776692199916864644611770471094663599439063095470356746461688400874059582971365152469*P
+  have h : 0 < p := lt_of_lt_of_le (by decide) hp
+  have hP : 2 ≤ P := (show 2 ≤ p from le_trans (by decide) hp).trans (Nat.le_self_pow hl.ne' _)
+  have hn : 0 < P := lt_of_lt_of_le (by decide) hP
+  have hN : 2 ≤ N := hP.trans (Nat.le_self_pow (by decide : scale ≠ 0) _)
+  have hB : 0 < B := Nat.mul_pos hl (Nat.succ_pos _)
+  have nlarge : 65536 ≤ n := (show 65536 ≤ block by decide).trans (Nat.le_mul_of_pos_right _ hB)
+  have bits (i : ℕ) (hi : i ≤ unitSize) : 2^(i*B) ≤ P^(i+1) := bit_bound p l i hi hb h
+  have groups (i : ℕ) : p^(i*l) = P^i := by unfold P; rw [mul_comm i l,pow_mul]
+  have cb (i : ℕ) (hi : i ≤ unitSize) : (2*p)^(i*l) ≤ P^(i+1) := color_bound p l unitSize i hi hb
+  have small : R k ≤ P^1 := by
+    rw [pow_one]
+    exact (show R k ≤ 2^1024 by decide).trans (high.trans (Nat.le_self_pow hl.ne' _))
+  have small2 : (k+1)^2 ≤ P^1 := (Nat.le_mul_of_pos_left _ (by decide : 0 < 1024)).trans small
+  have small1 : k+1 ≤ P := (Nat.le_self_pow (by decide : 2 ≠ 0) _).trans (by simpa using small2)
+  have gr := (merge p (1*l) (other*l) (1*l+other*l) rfl).trans
+    (fold p _ (g*l) (by rw [← add_mul,mul_right_comm]; rfl))
+  have ep := fold p (position*l) (u*l) (by rw [mul_right_comm u l]; rfl)
+  have cp := (fold p (color*l) (tint*l+c*l) (by rw [← add_mul,mul_right_comm (tint+c) l]; rfl)).trans
+    (layers p (tint*l) (c*l))
+  intro I ns s env D
+  refine compress (T := T^k) (b := P^trial) (by decide : 0 < k) gr ep cp ?_ ?_ D
+  · simp only [Vec,card_fun,card_fin,ZMod.card,groups]
+    unfold T
+    rw [← pow_mul,← pow_add]
+    exact Nat.pow_le_pow_right hn (by decide)
+  let parts := (merge p (lock*l) (rest*l) (g*l) (by rw [← add_mul]; rfl)).symm
+  let s := 4398076486326894684590213999629426269110066647877903960357490327940890045109822676811083889291475069521141590122281525172928090148587355952479120823440077103672712286869031211497039748493630180792529811297464159999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+  let j := rest+(u+tint)-s
+  let I₀ := Phase.Bills.income n
+  have hlarge : (2^(1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+20)*(800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+1)^2) ≤ 250156376414658612369391272432266309553605493604229443214727253361473302370553405096101542041449486*n := by
+    refine hlg.trans ((Nat.le_mul_of_pos_right l (Nat.succ_pos (Nat.log 2 p))).trans ?_)
+    exact (Nat.le_mul_of_pos_left B (by decide : 0 < block)).trans (Nat.le_mul_of_pos_left _ (by decide))
+  have riches : Phase.Rich I₀ p (lock*l) (j*l) (rest*l) 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 n := by
+    have xx := capacity p l 1120347136330584194928162972207848487456551957888617833712238887909703401864961556175836571201115463 j 0 hl (by unfold j s; decide) (by unfold j s; decide)
+    simp only [zero_mul] at xx
+    exact Phase.Bills.rich hlarge xx (capacity p l 630743106546901756274118142035440132187661199405627931632536136835467998719766666198737980874246197 rest 1120347212722232974879718866012823043577013220571433762911268806619343771501231068903343477668449801 hl (by decide) (by decide))
+  have ht' : 2^(s*l*(Nat.log 2 p+1)+1) ≤ 7^tagCount := by
+    rw [mul_assoc s]
+    refine le_trans (Nat.pow_le_pow_right (by decide) ?_) (below (tagG*k) B)
+    refine le_trans (Nat.add_le_add le_rfl (big 1 B hB)) ?_
+    rw [← add_mul]; exact Nat.mul_le_mul_right B (show s+1 ≤ down (tagG*k) by unfold s; decide)
+  have tagTop : 7^tagCount ≤ 2^(43980750137441719304197615694173917115275403164846166623083395963833562479678350936628681387366816*n) := by
+    rw [← mul_assoc 43980750137441719304197615694173917115275403164846166623083395963833562479678350936628681387366816 block B]
+    exact (above _ B).trans (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ (by decide)))
+  have shiftTop : 7^shiftCount ≤ 2^(325275808493392476684408816953468530832462696505197908624491823630472196614058077997883757168413426*n) := by
+    rw [← mul_assoc 325275808493392476684408816953468530832462696505197908624491823630472196614058077997883757168413426 block B]
+    exact (above _ B).trans (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ (by decide)))
+  have length : k*v = tagCount+shiftCount := by
+    unfold tagCount shiftCount v; rw [← mul_assoc,← add_mul]; rfl
+  have labelTop : 7^(k*v) ≤ 2^(369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242*n) := by
+    rw [length,pow_add]; exact (Nat.mul_le_mul tagTop shiftTop).trans_eq (by rw [← pow_add]; rw [← add_mul])
+  have bottom : 2^(369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242*n) ≤ 7^(k*v) * 2^(loss*B) := by
+    rw [length,show tagCount+shiftCount = digits ((tagG+shiftG)*k)*B by unfold tagCount shiftCount; rw [← add_mul]; rfl]
+    refine le_trans ?_ (Nat.mul_le_mul_right _ (below _ B))
+    rw [← pow_add,← add_mul,← mul_assoc 369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242 block B]
+    exact Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ (by decide))
+  obtain ⟨board,inst,row,thin,canon,fixed,rep,ha,hd,hz⟩ := make (p := p) (c := g*l) (u := u*l) (l := tint*l)
+    (j := j*l) (k := s*l) nlarge length tagTop shiftTop bottom parts (le_trans (by decide) hp)
+    (by rw [← add_mul u tint,← add_mul rest,← add_mul j,
+        show rest+(u+tint) = j+s by unfold j s; decide])
+    I₀ (fun form => Phase.Bills.fits form _) riches (Nat.mul_le_mul_right n (by decide)) (Nat.mul_le_mul_right n (by decide)) ht'
+  have hr : N^161385065776692199916864644611770471094663599439063095470356746461688400874059582971365152469 < r := lt_of_eq_of_lt (mul_one _).symm (Nat.mul_lt_mul_of_pos_left hP (by positivity))
+  have hT : 0 < T := pow_pos hn _
+  have body : card (Turn.Body (630747422180377311706020041013041123298225234658172339591821966910969345092642766769367316621696601*n) (Nat.pair tagCount (1120347212722232974879718866012823043577013220571433762911268806619343771501231068903343477668449801*n))) ≤ P^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*block+1) := by
+    rw [Wheel.Sites.Site.body_pair_card]
+    refine (Nat.mul_le_mul_right _ tagTop).trans ?_
+    rw [← pow_add,show 43980750137441719304197615694173917115275403164846166623083395963833562479678350936628681387366816*n+(630747422180377311706020041013041123298225234658172339591821966910969345092642766769367316621696601*n+1120347212722232974879718866012823043577013220571433762911268806619343771501231068903343477668449801*n)=1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*n by rw [← add_mul,← add_mul],← mul_assoc 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218 block B]
+    exact bits _ (by decide)
+  have gamma : R k * 2^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*n-width*B*b) ≤ P^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*block-width*b+1+1) := by
+    rw [← mul_assoc 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218 block B,mul_right_comm width,← Nat.sub_mul,pow_add P _ 1,mul_comm (P^(_+1))]
+    exact Nat.mul_le_mul small (bits _ (by decide))
+  have labelPay : 7^(k*v) ≤ P^(369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242*block+1) := by
+    refine labelTop.trans ?_
+    rw [← mul_assoc 369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242 block B]; exact bits _ (by decide)
+  have repPay : 2^(1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976*n+loss*B+5) ≤ P^(1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976*block+loss+1+1) := by
+    rw [pow_add,← mul_assoc 1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976 block B,← add_mul,pow_add P _ 1]
+    exact Nat.mul_le_mul (bits _ (by decide)) ((show 2^5 ≤ R k by decide).trans small)
+  have tokens : 2^(1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976*n-729059859443315668098142117257164575707199167962043440032271507689233948103978161537723106421*n+loss*B+7) ≤ P^(1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976*block-729059859443315668098142117257164575707199167962043440032271507689233948103978161537723106421*block+loss+1+1) := by
+    rw [pow_add,← mul_assoc 1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976 block B,← mul_assoc 729059859443315668098142117257164575707199167962043440032271507689233948103978161537723106421 block B,← Nat.sub_mul,← add_mul,pow_add P _ 1]
+    exact Nat.mul_le_mul (bits _ (by decide)) ((show 2^7 ≤ R k by decide).trans small)
+  have spend : R k * 2^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*n-width*B*b-4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*n) ≤ P^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*block-width*b-4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*block+1+1) := by
+    rw [← mul_assoc 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218 block B,mul_right_comm width,← Nat.sub_mul,← mul_assoc 4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355 block B,
+      ← Nat.sub_mul,pow_add P _ 1,mul_comm (P^(_+1))]
+    exact Nat.mul_le_mul small (bits _ (by decide))
+  have slim : card (Turn.Body (630747422180377311706020041013041123298225234658172339591821966910969345092642766769367316621696601*n) (Nat.pair tagCount (1120347212722232974879718866012823043577013220571433762911268806619343771501231068903343477668449801*n))) / 2^(4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*n) ≤
+      P^(1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*block-4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*block+1) := by
+    refine le_trans ?_ (bits _ (by decide))
+    refine Nat.div_le_of_le_mul ?_
+    rw [Wheel.Sites.Site.body_pair_card]
+    refine (Nat.mul_le_mul_right _ tagTop).trans ?_
+    rw [← pow_add,← pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by rw [← add_mul,← add_mul,← mul_assoc _ block B,← mul_assoc _ block B,← add_mul]; exact Nat.mul_le_mul_right _ (by decide))
+  have hdro : 4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*n ≤ 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*n-width*B*b := by
+    rw [← mul_assoc 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218 block B,mul_right_comm width,← Nat.sub_mul,← mul_assoc 4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355 block B]
+    exact Nat.mul_le_mul_right _ (by decide)
+  intro I' scale' len' env' D'
+  refine priced placed (J := k) (b := b) (v := v) (W := P^rate) (Ω := P^charge)
+    (drop := 4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*n) (bodyBits := 1795075385040052005889936522720038083990513858394452269126174169494146679073552186609339475677513218*n) (free := 630747422180377311706020041013041123298225234658172339591821966910969345092642766769367316621696601*n-4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355*n)
+    (o := 1425818826409217809901330090072395636042775758724408193878598949899840919979815757674827037121732976*n-729059859443315668098142117257164575707199167962043440032271507689233948103978161537723106421*n+loss*B+7) board (roster := inst) row canon rep thin hdro (Nat.sub_le ..) parts fixed ha hd hz
+    labelTop (below (tagG+shiftG) B) (above (tagG+shiftG) B) rfl (by decide) (by decide) (by decide)
+    hN hr ?_ ?_ ?_ ?_ ?_ ?_ hT ?_ ?_ ?_ ?_ ?_ (pow_pos hn _) ?_ ?_ ?_ D'
+  · rw [groups,← pow_mul P]
+    unfold N; rw [← pow_mul P]; exact Nat.pow_le_pow_right hn (by decide)
+  · rw [groups,← pow_mul P]
+    unfold N; rw [← pow_mul P]; exact Nat.pow_le_pow_right hn (by decide)
+  · rw [groups]
+    refine (Nat.mul_le_mul_right _ (show 2 ≤ P^1 by simpa using hP)).trans ?_
+    unfold N; simp only [← pow_mul P,← pow_add P]; exact Nat.pow_le_pow_right hn (by decide)
+  · have labels := bits (upperWidth*((b+1)*k+k)) (by decide)
+    rw [mul_right_comm upperWidth] at labels
+    refine (Nat.mul_le_mul (show 2 ≤ P^1 by simpa using hP) (Nat.mul_le_mul (box_bound k k P small1)
+      (Nat.mul_le_mul (Nat.pow_le_pow_left tokens k) labels))).trans ?_
+    unfold N; simp only [← pow_mul P,← pow_add P]
+    exact Nat.pow_le_pow_right hn (by decide)
+  · rw [← add_mul u tint]
+    refine (Nat.pow_le_pow_left (cb (u+tint) (by decide)) k).trans ?_
+    unfold N; simp only [← pow_mul P]; exact Nat.pow_le_pow_right hn (by decide)
+  · have low : P^c ≤ (2*p)^(c*l) := by rw [← groups]; exact Nat.pow_le_pow_left (Nat.le_mul_of_pos_left _ (by decide)) _
+    refine le_trans ?_ (Nat.mul_le_mul_left r (Nat.pow_le_pow_left low k))
+    unfold r N
+    rw [groups,groups,groups]
+    simp only [← pow_add P,← pow_mul P,← pow_succ P]
+    exact Nat.pow_le_pow_right hn (by decide)
+  · refine (Nat.mul_le_mul labelPay small2).trans ?_
+    rw [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+  · refine (Nat.mul_le_mul (box_bound k k P small1) (Nat.mul_le_mul_left r
+      (Nat.pow_le_pow_left (cb c (by decide)) k))).trans ?_
+    unfold r N T
+    simp only [← pow_mul P,← pow_succ P,← pow_add P]
+    exact Nat.pow_le_pow_right hn (by decide)
+  · unfold n
+    rw [groups,groups,← mul_assoc 630747422180377311706020041013041123298225234658172339591821966910969345092642766769367316621696601,← mul_assoc 4315633475555431901898977600991110564035252544407959285830075501346372876100570629335747450355,← Nat.sub_mul,← mul_assoc 369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242,mul_right_comm width,
+      ← add_mul,← Nat.sub_mul]
+    refine (Nat.mul_le_mul_right _ (Nat.mul_le_mul small (bits _ (by decide)))).trans ?_
+    rw [← pow_add,← pow_add,← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+  · exact gamma.trans (Nat.pow_le_pow_right hn (by decide))
+  · have col : 2^(c*l) ≤ P^1 := color_bits p l c unitSize (by decide) hb
+    have tintBits := color_bits p l (2*tint) unitSize (by decide) hb
+    rw [mul_assoc 2 tint,pow_mul 2 2] at tintBits
+    have four : 4^(tint*l) ≤ P^1 := tintBits
+    have three : 3 ≤ P^1 := (show 3 ≤ R k by decide).trans small
+    have power : p^(2*(tint*l)) = P^(2*tint) := by rw [← mul_assoc,groups]
+    rw [groups]
+    constructor
+    · unfold n
+      rw [← mul_assoc 369256558630834195988606432647642447947738099670044075247575219594305759093736428934512438555780242 block,mul_right_comm width,← Nat.sub_mul]
+      refine (Nat.mul_le_mul (Nat.mul_le_mul small (bits _ (by decide)))
+        (Nat.mul_le_mul_right _ slim)).trans ?_
+      simp only [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+    · rw [groups]
+      refine (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ gamma))).trans ?_
+      simp only [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+    · rw [groups]
+      refine (Nat.mul_le_mul_left _ spend).trans ?_
+      simp only [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+    · rw [power,groups]
+      refine (Nat.mul_le_mul col (Nat.mul_le_mul four (Nat.mul_le_mul_right _ three))).trans ?_
+      unfold T; simp only [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+    · rw [power]
+      refine (Nat.mul_le_mul_right _ (Nat.mul_le_mul four (Nat.mul_le_mul_right _ three))).trans ?_
+      unfold T; simp only [← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+  · rw [← add_mul u tint,← add_mul g,← add_mul g]
+    exact (cb _ (by decide)).trans (Nat.pow_le_pow_right hn (by decide))
+  · refine (Nat.mul_le_mul repPay (Nat.mul_le_mul labelPay ((show 128 ≤ R k by decide).trans small))).trans ?_
+    rw [← pow_add,← pow_add]; exact Nat.pow_le_pow_right hn (by decide)
+  · exact body.trans (Nat.pow_le_pow_right hn (by decide))
+
+end Parameters
+
+open Parameters in
+theorem paid (placed : Curve.Aim) :
+    EndStatement.ThreeSum.SolvedInTime ((7974489131151716345034029871436901732603 : Rat) / 4384527467365880431261854666467862700385) := by
+  apply Joint.fromJoint
+  filter_upwards [eventually_ge_atTop (2^unitSize), eventually_ge_atTop 8,
+    eventually_ge_atTop (2^1024)] with p hb hp high
+  intro inst
+  filter_upwards [eventually_ge_atTop 1,eventually_ge_atTop (2^(1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+20)*(800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000+1)^2)] with l ht hlg
+  intro _
+  exact at_size placed p l hp hb ht high hlg
+
+end Boost.Paint
+
+#print axioms Boost.Paint.paid
